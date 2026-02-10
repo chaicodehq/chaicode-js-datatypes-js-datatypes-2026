@@ -47,5 +47,72 @@
  *   //      frequentContact: "Swiggy", allAbove100: false, hasLargeTransaction: true }
  */
 export function analyzeUPITransactions(transactions) {
-  // Your code here
+  if (!Array.isArray(transactions) || transactions.length === 0) {
+    return null;
+  }
+  const validTransactions = transactions.filter(txn => typeof txn.amount === 'number' &&
+      txn.amount > 0 &&
+      (txn.type === 'credit' || txn.type === 'debit'));
+  if (validTransactions.length === 0) {
+    return null;
+  }
+
+  const summary = validTransactions.reduce((acc, txn) => {
+    if (txn.type === "credit") {
+      acc.totalCredit += txn.amount;
+    } else {
+      acc.totalDebit += txn.amount;
+    }
+
+    acc.sumAmount += txn.amount;
+
+    if (
+      !acc.highestTransaction ||
+      txn.amount > acc.highestTransaction.amount
+    ) {
+      acc.highestTransaction = txn;
+    }
+
+    acc.categoryBreakdown[txn.category] =
+      (acc.categoryBreakdown[txn.category] || 0) + txn.amount;
+
+    acc.contactCount[txn.to] =
+      (acc.contactCount[txn.to] || 0) + 1;
+
+    return acc;
+  }, {
+    totalCredit: 0,
+    totalDebit: 0,
+    sumAmount: 0,
+    highestTransaction: null,
+    categoryBreakdown: {},
+    contactCount: {}
+  });
+
+  let frequentContact = null;
+  let maxCount = 0;
+  for (let contact in summary.contactCount) {
+    if (summary.contactCount[contact] > maxCount) {
+      maxCount = summary.contactCount[contact];
+      frequentContact = contact;
+    }
+  }
+  const transactionCount = validTransactions.length;
+  const avgTransaction = Math.round(summary.sumAmount / transactionCount);
+  const netBalance = summary.totalCredit - summary.totalDebit;
+  const allAbove100 = validTransactions.every(txn => txn.amount > 100);
+  const hasLargeTransaction = validTransactions.some(txn => txn.amount >= 5000);
+
+  return {
+    totalCredit: summary.totalCredit,
+    totalDebit: summary.totalDebit,
+    netBalance,
+    transactionCount,
+    avgTransaction,
+    highestTransaction: summary.highestTransaction,
+    categoryBreakdown: summary.categoryBreakdown,
+    frequentContact,
+    allAbove100,
+    hasLargeTransaction
+  }
 }
