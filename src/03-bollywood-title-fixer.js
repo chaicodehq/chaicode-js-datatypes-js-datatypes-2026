@@ -54,5 +54,6 @@ export function fixBollywoodTitle(title) {
       return lowerWord.charAt(0).toUpperCase() + lowerWord.slice(1);
     })
     .join(" ");
+
     
 }
